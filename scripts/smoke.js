@@ -170,10 +170,24 @@ async function main() {
       return {
         ready: video.classList.contains("is-ready"),
         playing: !video.paused && !video.ended,
+        loop: video.loop,
+        duration: video.duration,
         time: video.currentTime
       };
     })()`);
     check(videoState.ready && videoState.playing, "hero video starts playing in the background");
+    check(videoState.loop, "hero video is set to loop continuously");
+    check(videoState.duration > 10 && videoState.time > 0, "hero video has real duration and is advancing");
+    var loopState = await page.evaluate(`(function () {
+      var video = document.querySelector("[data-hero-video]");
+      video.currentTime = Math.max(video.duration - 0.4, 0);
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          resolve({ time: video.currentTime, paused: video.paused });
+        }, 1600);
+      });
+    })()`);
+    check(!loopState.paused && loopState.time < 5, "hero video loops back to the start");
     check(!basics.overflow, "no horizontal overflow at the initial viewport");
     check(basics.title.indexOf("Urbania Cabs Bangalore") !== -1, "page title is present");
 

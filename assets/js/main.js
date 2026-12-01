@@ -215,6 +215,36 @@
     var src = video.getAttribute("data-src");
     if (!src) return;
 
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+
+    var started = false;
+    function markReady() {
+      if (started) return;
+      started = true;
+      video.classList.add("is-ready");
+    }
+    function tryPlay() {
+      var promise = video.play();
+      if (!promise || typeof promise.then !== "function") {
+        markReady();
+        return;
+      }
+      promise
+        .then(markReady)
+        .catch(function () {
+          /* Autoplay blocked: retry on the first tap or key press. */
+          function retry() {
+            var p = video.play();
+            if (p && typeof p.then === "function") p.then(markReady).catch(function () {});
+            else markReady();
+          }
+          on(document, "pointerdown", retry, { once: true });
+          on(document, "keydown", retry, { once: true });
+        });
+    }
+
     var controller = new AbortController();
     var timer = setTimeout(function () {
       controller.abort();
@@ -224,26 +254,21 @@
       .then(function (response) {
         clearTimeout(timer);
         if (!response.ok) throw new Error("Video not available");
-        var source = document.createElement("source");
-        source.src = src;
-        source.type = "video/mp4";
-        video.appendChild(source);
+        if (!video.querySelector("source")) {
+          var source = document.createElement("source");
+          source.src = src;
+          source.type = "video/mp4";
+          video.appendChild(source);
+        }
         video.preload = "auto";
         video.load();
-        var tryPlay = function () {
-          var promise = video.play();
-          if (promise && typeof promise.then === "function") {
-            promise
-              .then(function () {
-                video.classList.add("is-ready");
-              })
-              .catch(function () {
-                /* Autoplay blocked: poster stays visible. */
-              });
-          }
-        };
         video.addEventListener("canplay", tryPlay, { once: true });
         video.addEventListener("loadeddata", tryPlay, { once: true });
+        video.addEventListener("ended", function () {
+          video.currentTime = 0;
+          tryPlay();
+        });
+        tryPlay();
         setTimeout(tryPlay, 2800);
       })
       .catch(function () {

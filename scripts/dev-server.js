@@ -52,7 +52,8 @@ var MIME = {
   ".webp": "image/webp",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
-  ".mp4": "video/mp4"
+  ".mp4": "video/mp4",
+  ".webm": "video/webm"
 };
 
 function safePath(urlPath) {
@@ -114,8 +115,42 @@ function serveFile(req, res, file) {
   var ext = path.extname(file).toLowerCase();
   var stat = fs.statSync(file);
   res.setHeader("Content-Type", MIME[ext] || "application/octet-stream");
-  res.setHeader("Content-Length", String(stat.size));
+  res.setHeader("Accept-Ranges", "bytes");
   res.setHeader("Cache-Control", "no-store");
+
+  var range = req.headers.range;
+  if (range) {
+    var match = /^bytes=(\d*)-(\d*)$/.exec(range);
+    var start;
+    var end;
+    if (match) {
+      if (match[1]) {
+        start = parseInt(match[1], 10);
+        end = match[2] ? parseInt(match[2], 10) : stat.size - 1;
+      } else if (match[2]) {
+        start = Math.max(stat.size - parseInt(match[2], 10), 0);
+        end = stat.size - 1;
+      }
+    }
+    if (start === undefined || end === undefined || start > end || start >= stat.size) {
+      res.statusCode = 416;
+      res.setHeader("Content-Range", "bytes */" + stat.size);
+      res.end();
+      return;
+    }
+    end = Math.min(end, stat.size - 1);
+    res.statusCode = 206;
+    res.setHeader("Content-Range", "bytes " + start + "-" + end + "/" + stat.size);
+    res.setHeader("Content-Length", String(end - start + 1));
+    if (req.method === "HEAD") {
+      res.end();
+      return;
+    }
+    fs.createReadStream(file, { start: start, end: end }).pipe(res);
+    return;
+  }
+
+  res.setHeader("Content-Length", String(stat.size));
   if (req.method === "HEAD") {
     res.end();
     return;

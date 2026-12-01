@@ -11,7 +11,7 @@ An enquiry-based website for **Urbania Cabs Bangalore**, a premium cab rental se
 ## What is included
 
 - Responsive premium design with a self-hosted font pair (Manrope and Fraunces) and an inline SVG icon sprite.
-- Video hero that plays the supplied `URBANIAVEDIO.mp4` as a muted, looping background, with a poster fallback.
+- Video hero that plays a web-optimised H.264 version of the supplied Urbania video as a muted, looping background, with a poster fallback.
 - Four dynamic enquiry types: outstation, local rental, airport transfer and corporate booking.
 - Google Places autocomplete, current-location support, permission-denial handling and manual address entry.
 - Enquiry delivery through a formatted WhatsApp message to `+91 96323 45415`, plus an optional Telegram notification to the team.
@@ -42,7 +42,7 @@ An enquiry-based website for **Urbania Cabs Bangalore**, a premium cab rental se
 │   ├── js/main.js              All front-end behaviour
 │   ├── fonts/                  Self-hosted WOFF2 fonts
 │   ├── img/                    Optimised WebP images, OG image, icons, hero poster
-│   └── urbania-hero.mp4        Hero background video (from URBANIAVEDIO.mp4)
+│   └── urbania-hero.mp4        Hero background video (H.264, 1280×720, ~6.9 MB)
 ├── images/                     Original JPG and PNG source images
 ├── api/
 │   ├── enquiry.js              Vercel function: validation, Telegram, WhatsApp URL
@@ -118,7 +118,9 @@ The required path is:
 assets/urbania-hero.mp4
 ```
 
-The supplied `URBANIAVEDIO.mp4` has been placed at this path and plays muted, looping and inline on the homepage hero. The poster `assets/img/hero-poster.webp` is shown immediately and stays visible if the video cannot load, autoplay is blocked, the visitor prefers reduced motion, or Save-Data is enabled. The JavaScript checks the file with a `HEAD` request before adding the source, so there is no broken video element or layout shift.
+An H.264 version of the supplied Urbania video is stored at this path and plays muted, looping and inline on the homepage hero. The original `URBANIAVEDIO.mp4` was truncated (its media data was missing), so the complete WebM source was re-encoded to 1280×720 at about 6.9 MB, with the 9-second black intro and black outro removed and the audio track stripped. The result is 83.8 seconds long and loops continuously.
+
+The poster `assets/img/hero-poster.webp` is shown immediately and stays visible if the video cannot load, autoplay is blocked, the visitor prefers reduced motion, or Save-Data is enabled. The JavaScript checks the file with a `HEAD` request before adding the source, retries playback on the first tap if autoplay is blocked, and enforces `loop` in script as well as markup.
 
 Recommended format: H.264 MP4, 1920×1080 or 1280×720, muted-friendly, no audio dependency, ideally under 6–8 MB. Keep the poster image visually close to the first video frame.
 
@@ -228,7 +230,7 @@ npm run dev
 node scripts/smoke.js
 ```
 
-The smoke test checks trip tabs, validation, the WhatsApp flow, location denial, the mobile menu, overflow from 320 px to 1440 px, image loading, hero video playback, legal pages and console errors.
+The smoke test checks trip tabs, validation, the WhatsApp flow, location denial, the mobile menu, overflow from 320 px to 1440 px, image loading, hero video playback and looping, legal pages and console errors.
 
 Manual:
 
